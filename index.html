@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>N5 日文學習全攻略 (最終修復版)</title>
+    <style>
+        /* === 全局設定 === */
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+            background-color: #f1f2f6;
+            color: #2d3436;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 { color: #4834d4; margin-bottom: 5px; text-align: center; }
+        .subtitle { font-size: 0.9rem; color: #636e72; margin-bottom: 30px; text-align: center; }
+
+        /* === 首頁導航 (Menu) === */
+        #main-menu {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 30px;
+        }
+
+        .menu-card {
+            background: white;
+            width: 140px;
+            height: 110px;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            border-bottom: 5px solid #ccc;
+        }
+
+        .menu-card:hover { transform: translateY(-5px); box-shadow: 0 8px 15px rgba(0,0,0,0.15); }
+        .menu-card.active { border-bottom-color: #4834d4; background: #eef1ff; }
+        
+        .menu-icon { font-size: 2rem; margin-bottom: 8px; }
+        .menu-title { font-weight: bold; color: #2d3436; font-size: 0.9rem; text-align: center; line-height: 1.3;}
+
+        /* === 視圖容器 === */
+        .view-section { display: none; width: 100%; max-width: 1000px; flex-direction: column; align-items: center; }
+        .view-section.active { display: flex; }
+
+        /* === 五十音表樣式 === */
+        .kana-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .kana-cell {
+            background: white;
+            padding: 8px 4px;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border: 1px solid #eee;
+        }
+        .kana-cell:active { transform: scale(0.95); background: #dfe6e9; }
+        .kana-cell.empty { background: transparent; box-shadow: none; border: none; cursor: default; }
+
+        .k-main { font-size: 1.4rem; font-weight: bold; color: #2d3436; }
+        .k-sub { font-size: 0.9rem; color: #636e72; }
+        .k-romaji { font-size: 0.7rem; color: #4834d4; font-weight: bold; text-transform: uppercase; margin-top: 2px; background: #eef1ff; border-radius: 4px; display: inline-block; padding: 2px 4px;}
+
+        /* === 文法規則樣式 === */
+        .rule-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            width: 100%;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .rule-title {
+            color: #4834d4;
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            border-left: 5px solid #ff7675;
+            padding-left: 10px;
+        }
+        .rule-desc { font-size: 0.95rem; color: #555; margin-bottom: 15px; line-height: 1.6; }
+        .rule-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-bottom: 10px; }
+        .rule-table th, .rule-table td { border: 1px solid #eee; padding: 10px; text-align: left; }
+        .rule-table th { background: #f1f2f6; color: #2d3436; font-weight: bold; width: 30%; }
+        .rule-table tr:nth-child(even) { background: #fafafa; }
+        .highlight { color: #d63031; font-weight: bold; }
+        .blue-text { color: #0984e3; font-weight: bold; }
+
+        /* === 單字變形樣式 === */
+        .controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 20px; width: 100%; }
+        .filter-btn {
+            padding: 6px 14px; border: 1px solid #4834d4; background: white; color: #4834d4;
+            border-radius: 20px; cursor: pointer; font-weight: bold; font-size: 0.9rem; transition: 0.2s;
+        }
+        .filter-btn.active, .filter-btn:hover { background: #4834d4; color: white; }
+
+        .word-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; width: 100%; margin-bottom: 40px; }
+        .word-item {
+            background: white; padding: 10px; border-radius: 8px; text-align: center; cursor: pointer;
+            border-bottom: 4px solid #ccc; box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: transform 0.1s;
+        }
+        .word-item:hover { transform: translateY(-3px); }
+        .word-item.g1 { border-bottom-color: #ff7675; }
+        .word-item.g2 { border-bottom-color: #ffeaa7; }
+        .word-item.g3 { border-bottom-color: #a29bfe; }
+        .word-item.adj-i { border-bottom-color: #55efc4; }
+        .word-item.adj-na { border-bottom-color: #74b9ff; }
+
+        .k-text { font-weight: bold; font-size: 1.1rem; display: block; }
+        .m-text { font-size: 0.8rem; color: #666; }
+
+        /* === 詳細卡片頁面 === */
+        #detail-view { display: none; width: 100%; flex-direction: column; align-items: center; }
+        .top-nav {
+            width: 100%; background: white; padding: 15px; border-radius: 10px; margin-bottom: 20px;
+            display: flex; align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.05); position: sticky; top: 10px; z-index: 100;
+        }
+        .back-btn { background: #636e72; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; margin-right: 20px; }
+        .header-info h2 { margin: 0; color: #4834d4; font-size: 1.5rem; }
+        .header-info span { color: #888; }
+        .cards-container { display: flex; flex-wrap: wrap; gap: 30px; justify-content: center; width: 100%; padding-bottom: 50px; }
+
+        /* === 翻轉卡片 === */
+        .flip-card { background-color: transparent; width: 320px; height: 600px; perspective: 1000px; cursor: pointer; }
+        .flip-card-inner {
+            position: relative; width: 100%; height: 100%; text-align: center;
+            transition: transform 0.6s; transform-style: preserve-3d; box-shadow: 0 10px 20px rgba(0,0,0,0.15); border-radius: 16px;
+        }
+        .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back {
+            position: absolute; width: 100%; height: 100%; -webkit-backface-visibility: hidden; backface-visibility: hidden;
+            border-radius: 16px; overflow: hidden; top: 0; left: 0;
+        }
+
+        .flip-card-front {
+            background: linear-gradient(135deg, #6c5ce7, #a29bfe); color: white; display: flex;
+            flex-direction: column; justify-content: center; align-items: center;
+        }
+        .front-label { font-size: 0.9rem; opacity: 0.9; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; }
+        .front-title { font-size: 1.8rem; font-weight: bold; margin-bottom: 20px; border-bottom: 2px solid rgba(255,255,255,0.4); padding-bottom: 10px; }
+        .front-word-box { background: rgba(0,0,0,0.2); padding: 15px 30px; border-radius: 12px; margin-bottom: 20px; }
+        .front-target-word { font-size: 2.5rem; font-weight: bold; display: block; }
+        .front-target-reading { font-size: 1.2rem; margin-top: 5px; opacity: 0.9; }
+
+        .flip-card-back { background-color: white; transform: rotateY(180deg); display: flex; flex-direction: column; overflow-y: auto; }
+        .section { flex: 1; min-height: 280px; padding: 20px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; position: relative; text-align: left; }
+        .plain-sec { background: #fffbf0; border-bottom: 2px dashed #ccc; }
+        .polite-sec { background: #f0f8ff; }
+        .sec-label { position: absolute; top: 15px; right: 15px; font-size: 0.8rem; color: white; padding: 4px 10px; border-radius: 4px; font-weight: bold; }
+        .plain-label { background: #f0932b; }
+        .polite-label { background: #4834d4; }
+        
+        .v-word { font-size: 1.8rem; color: #2d3436; font-weight: bold; margin-bottom: 5px; }
+        .v-reading { font-size: 1rem; color: #4834d4; margin-bottom: 12px; }
+        .s-box { background: rgba(255,255,255,0.8); padding: 12px; border-radius: 8px; width: 100%; border-left: 4px solid rgba(0,0,0,0.15); }
+        .s-ja { font-size: 1.1rem; font-weight: bold; color: #333; margin-bottom: 6px; line-height: 1.4; }
+        .s-kana { font-size: 0.9rem; color: #0984e3; display: block; margin-bottom: 8px; }
+        .meaning-group { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid rgba(0,0,0,0.1); padding-top: 8px; }
+        .s-zh { font-size: 1rem; color: #2d3436; font-weight: bold; }
+        .s-en { font-size: 0.85rem; color: #636e72; font-style: italic; }
+        .audio-btn { align-self: flex-end; margin-top: 10px; background: white; border: 1px solid #ccc; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .audio-icon { width: 20px; height: 20px; fill: #555; }
+    </style>
+</head>
+<body>
+
+    <h1>N5 日文學習全攻略</h1>
+    <p class="subtitle">點選下方功能，開始你的特訓</p>
+
+    <div id="main-menu">
+        <div class="menu-card active" id="btn-kana" onclick="switchView('kana')">
+            <div class="menu-icon">🗣️</div>
+            <div class="menu-title">50音表<br>(發音對照)</div>
+        </div>
+        <div class="menu-card" id="btn-rules" onclick="switchView('rules')">
+            <div class="menu-icon">📖</div>
+            <div class="menu-title">變形規則<br>(文法表)</div>
+        </div>
+        <div class="menu-card" id="btn-vocab" onclick="switchView('vocab')">
+            <div class="menu-icon">🎴</div>
+            <div class="menu-title">N5 單字<br>(變形翻牌)</div>
+        </div>
+    </div>
+
+    <div id="view-kana" class="view-section active">
+        <p style="color:#666; font-size:0.9rem; margin-bottom:15px;">點擊格子聽發音</p>
+        <div class="kana-grid" id="kana-grid"></div>
+    </div>
+
+    <div id="view-rules" class="view-section">
+        <div class="rule-card">
+            <div class="rule-title">1. 動詞分類 (Verb Groups)</div>
+            <table class="rule-table">
+                <tr><th>G3 不規則</th><td><span class="highlight">する</span> (suru)、<span class="highlight">来る</span> (kuru)。</td></tr>
+                <tr><th>G2 一段動詞</th><td>通常以 <span class="highlight">「いる/える」</span> 結尾。 (如: 食べる)</td></tr>
+                <tr><th>G1 五段動詞</th><td>其他所有動詞。字尾在 <span class="blue-text">「u」段音</span>。 (如: 飲む)</td></tr>
+            </table>
+        </div>
+        <div class="rule-card">
+            <div class="rule-title">2. ます形 (Masu / Polite)</div>
+            <table class="rule-table">
+                <tr><th>G1</th><td><span class="blue-text">u段</span> → <span class="highlight">i段</span> + ます (kaku → kakimasu)</td></tr>
+                <tr><th>G2</th><td>去 <span class="blue-text">る</span> + ます (taberu → tabemasu)</td></tr>
+                <tr><th>G3</th><td>する→します / 来る→来ます</td></tr>
+            </table>
+        </div>
+        <div class="rule-card">
+            <div class="rule-title">3. ない形 (Negative)</div>
+            <table class="rule-table">
+                <tr><th>G1</th><td><span class="blue-text">u段</span> → <span class="highlight">a段</span> + ない (例外: う→わ)</td></tr>
+                <tr><th>G2</th><td>去 <span class="blue-text">る</span> + ない</td></tr>
+                <tr><th>G3</th><td>する→しない / 来る→来ない</td></tr>
+            </table>
+        </div>
+        <div class="rule-card">
+            <div class="rule-title">4. て形 / た形 (Te & Ta Form)</div>
+            <table class="rule-table">
+                <tr><th colspan="2" style="text-align:center; background:#eef1ff;">G1 音變口訣</th></tr>
+                <tr><td>う、つ、る</td><td>→ <span class="highlight">って</span> / った</td></tr>
+                <tr><td>む、ぶ、ぬ</td><td>→ <span class="highlight">んで</span> / んだ</td></tr>
+                <tr><td>く</td><td>→ <span class="highlight">いて</span> (例外: 行って)</td></tr>
+                <tr><td>ぐ</td><td>→ <span class="highlight">いで</span></td></tr>
+                <tr><td>す</td><td>→ <span class="highlight">して</span></td></tr>
+                <tr><th colspan="2" style="text-align:center; background:#fff8e1;">G2 & G3</th></tr>
+                <tr><td>G2 / G3</td><td>直接去 <span class="blue-text">る</span> + て / た</td></tr>
+            </table>
+        </div>
+    </div>
+
+    <div id="view-vocab" class="view-section">
+        <div class="controls">
+            <button class="filter-btn active" onclick="renderGrid('all')">全部詞彙</button>
+            <button class="filter-btn" onclick="renderGrid('g1')">五段動詞</button>
+            <button class="filter-btn" onclick="renderGrid('g2')">一段動詞</button>
+            <button class="filter-btn" onclick="renderGrid('g3')">不規則</button>
+            <button class="filter-btn" onclick="renderGrid('adj-i')">い形容詞</button>
+            <button class="filter-btn" onclick="renderGrid('adj-na')">な形容詞</button>
+        </div>
+        <div class="word-grid" id="word-grid"></div>
+    </div>
+
+    <div id="detail-view">
+        <div class="top-nav">
+            <button class="back-btn" onclick="goBack()">← 返回單字</button>
+            <div class="header-info">
+                <h2 id="d-kanji"></h2>
+                <span id="d-meaning"></span>
+            </div>
+        </div>
+        <div class="cards-container" id="cards-container"></div>
+    </div>
+
+    <script>
+        // === 語音合成 ===
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'ja-JP'; u.rate = 1.0; window.speechSynthesis.speak(u);
+            }
+        }
+
+        // === 50音資料 ===
+        const kanaData = [
+            ['あ','ア','a'], ['い','イ','i'], ['う','ウ','u'], ['え','エ','e'], ['お','オ','o'],
+            ['か','カ','ka'],['き','キ','ki'],['く','ク','ku'],['け','ケ','ke'],['こ','コ','ko'],
+            ['さ','サ','sa'],['し','シ','shi'],['す','ス','su'],['せ','セ','se'],['そ','ソ','so'],
+            ['た','タ','ta'],['ち','チ','chi'],['つ','ツ','tsu'],['て','テ','te'],['と','ト','to'],
+            ['な','ナ','na'],['に','ニ','ni'],['ぬ','ヌ','nu'],['ね','ネ','ne'],['の','ノ','no'],
+            ['は','ハ','ha'],['ひ','ヒ','hi'],['ふ','フ','fu'],['へ','ヘ','he'],['ほ','ホ','ho'],
+            ['ま','マ','ma'],['み','ミ','mi'],['む','ム','mu'],['め','メ','me'],['も','モ','mo'],
+            ['や','ヤ','ya'],['','',''],      ['ゆ','ユ','yu'],['','',''],      ['よ','ヨ','yo'],
+            ['ら','ラ','ra'],['り','リ','ri'],['る','ル','ru'],['れ','レ','re'],['ろ','ロ','ro'],
+            ['わ','ワ','wa'],['','',''],      ['','',''],      ['','',''],      ['を','ヲ','wo'],
+            ['ん','ン','n'], ['','',''],      ['','',''],      ['','',''],      ['','','']
+        ];
+        function renderKana() {
+            const grid = document.getElementById('kana-grid');
+            kanaData.forEach(item => {
+                const cell = document.createElement('div');
+                if(item[0] === '') { cell.className = 'kana-cell empty'; } 
+                else {
+                    cell.className = 'kana-cell';
+                    cell.innerHTML = `<div class="k-main">${item[0]}</div><div class="k-sub">${item[1]}</div><div class="k-romaji">${item[2]}</div>`;
+                    cell.onclick = () => speak(item[0]);
+                }
+                grid.appendChild(cell);
+            });
+        }
+        renderKana();
+
+        // === 單字資料庫 (cz=中文情境, ecz=英文情境) ===
+        const rawData = [
+            { k: 'する', h: 'する', type: 'g3', zh: '做/辦', en: 'do', cz: '運動', ecz: 'Sports', ch: 'すぽーつ', context: 'スポーツ' },
+            { k: '来る', h: 'くる', type: 'g3', zh: '來', en: 'come', cz: '朋友', ecz: 'Friend', ch: 'ともだち', context: '友達', pt:'が' },
+            { k: '勉強する', h: 'べんきょうする', type: 'g3', zh: '唸書', en: 'study', cz: '日文', ecz: 'Japanese', ch: 'にほんご', context: '日本語' },
+            { k: '食べる', h: 'たべる', type: 'g2', zh: '吃', en: 'eat', cz: '壽司', ecz: 'Sushi', ch: 'すし', context: '寿司' },
+            { k: '見る', h: 'みる', type: 'g2', zh: '看', en: 'watch', cz: '電視', ecz: 'TV', ch: 'てれび', context: 'テレビ' },
+            { k: '寝る', h: 'ねる', type: 'g2', zh: '睡覺', en: 'sleep', cz: '10點', ecz: 'at 10', ch: 'じゅうじ', context: '10時', pt:'に' },
+            { k: '起きる', h: 'おきる', type: 'g2', zh: '起床', en: 'wake up', cz: '6點', ecz: 'at 6', ch: 'ろくじ', context: '6時', pt:'に' },
+            { k: '教える', h: 'おしえる', type: 'g2', zh: '教導', en: 'teach', cz: '英文', ecz: 'English', ch: 'えいご', context: '英語' },
+            { k: '忘れる', h: 'わすれる', type: 'g2', zh: '忘記', en: 'forget', cz: '作業', ecz: 'Homework', ch: 'しゅくだい', context: '宿題' },
+            { k: '開ける', h: 'あける', type: 'g2', zh: '打開', en: 'open', cz: '門', ecz: 'Door', ch: 'どあ', context: 'ドア' },
+            { k: '行く', h: 'いく', type: 'g1', zh: '去', en: 'go', cz: '學校', ecz: 'to School', ch: 'がっこう', context: '学校', pt:'へ' },
+            { k: '書く', h: 'かく', type: 'g1', zh: '寫', en: 'write', cz: '信', ecz: 'Letter', ch: 'てがみ', context: '手紙' },
+            { k: '飲む', h: 'のむ', type: 'g1', zh: '喝', en: 'drink', cz: '水', ecz: 'Water', ch: 'みず', context: '水' },
+            { k: '買う', h: 'かう', type: 'g1', zh: '買', en: 'buy', cz: '書', ecz: 'Book', ch: 'ほん', context: '本' },
+            { k: '待つ', h: 'まつ', type: 'g1', zh: '等待', en: 'wait', cz: '公車', ecz: 'Bus', ch: 'ばす', context: 'バス' },
+            { k: '話す', h: 'はなす', type: 'g1', zh: '說話', en: 'speak', cz: '老師', ecz: 'Teacher', ch: 'せんせい', context: '先生', pt:'と' },
+            { k: '泳ぐ', h: 'およぐ', type: 'g1', zh: '游泳', en: 'swim', cz: '海邊', ecz: 'Sea', ch: 'うみ', context: '海', pt:'で' },
+            { k: '遊ぶ', h: 'あそぶ', type: 'g1', zh: '玩', en: 'play', cz: '公園', ecz: 'Park', ch: 'こうえん', context: '公園', pt:'で' },
+            { k: '死ぬ', h: 'しぬ', type: 'g1', zh: '死', en: 'die', cz: '蟲', ecz: 'Bug', ch: 'むし', context: '虫', pt:'が' },
+            { k: '読む', h: 'よむ', type: 'g1', zh: '閱讀', en: 'read', cz: '報紙', ecz: 'News', ch: 'しんぶん', context: '新聞' },
+            { k: '会う', h: 'あう', type: 'g1', zh: '見面', en: 'meet', cz: '朋友', ecz: 'Friend', ch: 'ともだち', context: '友達', pt:'に' },
+            { k: '洗う', h: 'あらう', type: 'g1', zh: '洗', en: 'wash', cz: '手', ecz: 'Hand', ch: 'て', context: '手' },
+            { k: '帰る', h: 'かえる', type: 'g1', zh: '回家', en: 'return', cz: '家', ecz: 'Home', ch: 'いえ', context: '家', pt:'へ' },
+            { k: '歌う', h: 'うたう', type: 'g1', zh: '唱', en: 'sing', cz: '歌', ecz: 'Song', ch: 'うた', context: '歌' },
+            { k: '暑い', h: 'あつい', type: 'adj-i', zh: '熱', en: 'hot', cz: '今天', ecz: 'Today', ch: 'きょう', context: '今日' },
+            { k: '寒い', h: 'さむい', type: 'adj-i', zh: '冷', en: 'cold', cz: '冬天', ecz: 'Winter', ch: 'ふゆ', context: '冬' },
+            { k: '高い', h: 'たかい', type: 'adj-i', zh: '貴/高', en: 'high', cz: '這', ecz: 'This', ch: 'これ', context: 'これ' },
+            { k: '安い', h: 'やすい', type: 'adj-i', zh: '便宜', en: 'cheap', cz: '蔬菜', ecz: 'Veg', ch: 'やさい', context: '野菜' },
+            { k: 'おいしい', h: 'おいしい', type: 'adj-i', zh: '好吃', en: 'tasty', cz: '蛋糕', ecz: 'Cake', ch: 'けーき', context: 'ケーキ' },
+            { k: '大きい', h: 'おおきい', type: 'adj-i', zh: '大', en: 'big', cz: '家', ecz: 'House', ch: 'いえ', context: '家' },
+            { k: '小さい', h: 'ちいさい', type: 'adj-i', zh: '小', en: 'small', cz: '狗', ecz: 'Dog', ch: 'いぬ', context: '犬' },
+            { k: '楽しい', h: 'たのしい', type: 'adj-i', zh: '快樂', en: 'fun', cz: '旅行', ecz: 'Trip', ch: 'りょこう', context: '旅行' },
+            { k: '忙しい', h: 'いそがしい', type: 'adj-i', zh: '忙碌', en: 'busy', cz: '工作', ecz: 'Job', ch: 'しごと', context: '仕事' },
+            { k: 'いい', h: 'いい', type: 'adj-i', zh: '好', en: 'good', cz: '天氣', ecz: 'Weather', ch: 'てんき', context: '天気' },
+            { k: '親切', h: 'しんせつ', type: 'adj-na', zh: '親切', en: 'kind', cz: '他', ecz: 'He', ch: 'かれ', context: '彼' },
+            { k: '静か', h: 'しずか', type: 'adj-na', zh: '安靜', en: 'quiet', cz: '圖書館', ecz: 'Library', ch: 'としょかん', context: '図書館' },
+            { k: '暇', h: 'ひま', type: 'adj-na', zh: '有空', en: 'free', cz: '明天', ecz: 'Tmrw', ch: 'あした', context: '明日' },
+            { k: '有名', h: 'ゆうめい', type: 'adj-na', zh: '有名', en: 'famous', cz: '歌手', ecz: 'Singer', ch: 'かしゅ', context: '歌手' },
+            { k: '元気', h: 'げんき', type: 'adj-na', zh: '有精神', en: 'fine', cz: '孩子', ecz: 'Kid', ch: 'こども', context: '子供' },
+            { k: 'きれい', h: 'きれい', type: 'adj-na', zh: '漂亮', en: 'pretty', cz: '房間', ecz: 'Room', ch: 'へや', context: '部屋' },
+            { k: '好き', h: 'すき', type: 'adj-na', zh: '喜歡', en: 'like', cz: '貓', ecz: 'Cat', ch: 'ねこ', context: '猫', pt:'が' },
+            { k: '嫌い', h: 'きらい', type: 'adj-na', zh: '討厭', en: 'hate', cz: '魚', ecz: 'Fish', ch: 'さかな', context: '魚', pt:'が' }
+        ];
+
+        function switchView(viewName) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.menu-card').forEach(el => el.classList.remove('active'));
+            document.getElementById(`view-${viewName}`).classList.add('active');
+            document.getElementById(`btn-${viewName}`).classList.add('active');
+            if(viewName === 'vocab') {
+                document.getElementById('detail-view').style.display = 'none';
+                document.getElementById('view-vocab').style.display = 'flex';
+            }
+        }
+
+        function conjugate(item) {
+            const forms = { 
+                pres: { t: '現在式 (肯定)', sub: 'Present' },
+                neg: { t: '現在式 (否定)', sub: 'Negative' },
+                past: { t: '過去式 (完成)', sub: 'Past' },
+                pastNeg: { t: '過去否定式', sub: 'Past Neg' },
+                te: { t: 'て形 (連接/請求)', sub: 'Te-Form' }
+            };
+            const pt = item.pt || (item.type.startsWith('adj') ? 'は' : 'を');
+            
+            const mk = (wK, wH, wK_pol, wH_pol, tZh, tEn, isTe) => {
+                const jaPlain = `${item.context}${pt}${wK}${(isTe?'ください':'')}${isTe?'':'。'}`;
+                const jaReadPlain = `${item.ch}${pt}${wH}${(isTe?'ください':'')}${isTe?'':'。'}`;
+                const jaPolite = `${item.context}${pt}${wK_pol}${(isTe?'':'。')}`;
+                const jaReadPolite = `${item.ch}${pt}${wH_pol}${(isTe?'':'。')}`;
+                let zhP = "", enP = "";
+                if(item.type.startsWith('adj')) {
+                    zhP = `${item.cz}${tZh}`; enP = `${item.ecz} is ${tEn}`;
+                } else {
+                    zhP = `${tZh}${item.cz}`; enP = `${tEn} ${item.ecz}`;
+                }
+                return {
+                    plain: { w: wK, r: wH, s: jaPlain, sr: jaReadPlain, zh: zhP, en: enP },
+                    polite: { w: wK_pol, r: wH_pol, s: jaPolite, sr: jaReadPolite, zh: zhP, en: enP }
+                };
+            };
+            
+            const mkTe = (w, r) => {
+                return {
+                    plain: { w: w, r: r, s: `${item.context}${pt}${w}ください。`, sr: `${item.ch}${pt}${r}ください。`, zh: `請${item.zh}${item.cz}`, en: `Please ${item.en} ${item.ecz}` },
+                    polite: null
+                };
+            };
+            const mkAdjTe = (w, r) => {
+                return {
+                    plain: { w: w, r: r, s: `${item.context}は${w}、いいです。`, sr: `${item.ch}は${r}、いいです。`, zh: `${item.cz}很${item.zh}，而且...`, en: `${item.ecz} is ${item.en} and...` },
+                    polite: null
+                };
+            };
+
+            const word = item.k; const hira = item.h;
+            if (item.type.startsWith('g')) { 
+                let stem, stemH, p_pres, p_neg, p_past, p_pn, m_pres, m_neg, m_past, m_pn, te, r_te, r_p_neg, r_p_past, r_p_pn, r_m_pres, r_m_neg, r_m_past, r_m_pn;
+                if (item.type === 'g3') {
+                    if (word.includes('する')) {
+                        const pre = word.replace('する',''); const rh = hira.replace('する','');
+                        p_pres=word; p_neg=pre+'しない'; p_past=pre+'した'; p_pn=pre+'しなかった';
+                        m_pres=pre+'します'; m_neg=pre+'しません'; m_past=pre+'しました'; m_pn=pre+'しませんでした';
+                        te=pre+'して';
+                        r_p_neg=rh+'しない'; r_p_past=rh+'した'; r_p_pn=rh+'しなかった';
+                        r_m_pres=rh+'します'; r_m_neg=rh+'しません'; r_m_past=rh+'しました'; r_m_pn=rh+'しませんでした';
+                        r_te=rh+'して';
+                    } else { // くる
+                        forms.pres = mk('来る','くる','来ます','きます','來','comes', false);
+                        forms.neg = mk('来ない','こない','来ません','きません','不來','no come', false);
+                        forms.past = mk('来た','きた','来ました','きました','來了','came', false);
+                        forms.pastNeg = mk('来なかった','こなかった','来ませんでした','きませんでした','沒來','didnt come', false);
+                        forms.te = mkTe('来て','きて');
+                        return forms;
+                    }
+                } else if (item.type === 'g2') {
+                    stem = word.slice(0,-1); stemH = hira.slice(0,-1);
+                    p_pres=word; p_neg=stem+'ない'; p_past=stem+'た'; p_pn=stem+'なかった';
+                    m_pres=stem+'ます'; m_neg=stem+'しません'; m_past=stem+'しました'; m_pn=stem+'しませんでした';
+                    te=stem+'て';
+                    r_p_neg=stemH+'ない'; r_p_past=stemH+'た'; r_p_pn=stemH+'なかった';
+                    r_m_pres=stemH+'ます'; r_m_neg=stemH+'しません'; r_m_past=stemH+'しました'; r_m_pn=stemH+'しませんでした';
+                    r_te=stemH+'て';
+                } else { // G1
+                    const u = hira.slice(-1); const sh = hira.slice(0,-1); const s = word.slice(0,-1);
+                    const i_map={'う':'い','く':'き','ぐ':'ぎ','す':'し','つ':'ち','ぬ':'に','ぶ':'び','む':'み','る':'り'};
+                    const a_map={'う':'わ','く':'か','ぐ':'が','す':'さ','つ':'た','ぬ':'な','ぶ':'ば','む':'ま','る':'ら'};
+                    m_pres=s+i_map[u]+'ます'; r_m_pres=sh+i_map[u]+'ます';
+                    m_neg=s+i_map[u]+'ません'; r_m_neg=sh+i_map[u]+'ません';
+                    m_past=s+i_map[u]+'ました'; r_m_past=sh+i_map[u]+'ました';
+                    m_pn=s+i_map[u]+'ませんでした'; r_m_pn=sh+i_map[u]+'ませんでした';
+                    p_pres=word; 
+                    p_neg=s+a_map[u]+'ない'; r_p_neg=sh+a_map[u]+'ない';
+                    p_pn=s+a_map[u]+'なかった'; r_p_pn=sh+a_map[u]+'なかった';
+                    let te_suf='', ta_suf='';
+                    if(['う','つ','る'].includes(u)) { te_suf='って'; ta_suf='った'; }
+                    else if(['む','ぶ','ぬ'].includes(u)) { te_suf='んで'; ta_suf='んだ'; }
+                    else if(u==='く') { te_suf='いて'; ta_suf='いた'; }
+                    else if(u==='ぐ') { te_suf='いで'; ta_suf='いだ'; }
+                    else if(u==='す') { te_suf='して'; ta_suf='した'; }
+                    if(word==='行く') { te_suf='って'; ta_suf='った'; }
+                    te=s+te_suf; r_te=sh+te_suf; p_past=s+ta_suf; r_p_past=sh+ta_suf;
+                }
+                forms.pres = mk(p_pres, hira, m_pres, r_m_pres, item.zh, item.en, false);
+                forms.neg = mk(p_neg, r_p_neg, m_neg, r_m_neg, '不'+item.zh, 'not '+item.en, false);
+                forms.past = mk(p_past, r_p_past, m_past, r_m_past, item.zh+'了', item.en+'ed', false);
+                forms.pastNeg = mk(p_pn, r_p_pn, m_pn, r_m_pn, '沒'+item.zh, 'did not '+item.en, false);
+                forms.te = mkTe(te, r_te);
+            } else if (item.type === 'adj-i') { 
+                const s = word.slice(0,-1); const sh = hira.slice(0,-1);
+                let p_neg, p_past, p_pn, p_te, r_neg, r_past, r_pn, r_te;
+                if(word==='いい'){
+                    p_neg='よくない'; r_neg='よくない'; p_past='よかった'; r_past='よかった';
+                    p_pn='よくなかった'; r_pn='よくなかった'; p_te='よくて'; r_te='よくて';
+                } else {
+                    p_neg=s+'くない'; r_neg=sh+'くない'; p_past=s+'かった'; r_past=sh+'かった';
+                    p_pn=s+'くなかった'; r_pn=sh+'くなかった'; p_te=s+'くて'; r_te=sh+'くて';
+                }
+                forms.pres = mk(word, hira, word+'です', hira+'です', '很'+item.zh, item.en, false);
+                forms.neg = mk(p_neg, r_neg, p_neg+'です', r_neg+'です', '不'+item.zh, 'not '+item.en, false);
+                forms.past = mk(p_past, r_past, p_past+'です', r_past+'です', '很'+item.zh+'(過去)', 'was '+item.en, false);
+                forms.pastNeg = mk(p_pn, r_pn, p_pn+'です', r_pn+'です', '不'+item.zh+'(過去)', 'was not '+item.en, false);
+                forms.te = mkAdjTe(p_te, r_te);
+            } else { 
+                forms.pres = mk(word+'だ', hira+'だ', word+'です', hira+'です', '很'+item.zh, item.en, false);
+                forms.neg = mk(word+'じゃない', hira+'じゃない', word+'ではありません', hira+'ではありません', '不'+item.zh, 'not '+item.en, false);
+                forms.past = mk(word+'だった', hira+'だった', word+'でした', hira+'でした', '很'+item.zh+'(過去)', 'was '+item.en, false);
+                forms.pastNeg = mk(word+'じゃなかった', hira+'じゃなかった', word+'ではありませんでした', hira+'ではありませんでした', '不'+item.zh+'(過去)', 'was not '+item.en, false);
+                forms.te = mkAdjTe(word+'で', hira+'で');
+            }
+            return forms;
+        }
+
+        const gridEl = document.getElementById('word-grid');
+        const detailView = document.getElementById('detail-view');
+        const cardsContainer = document.getElementById('cards-container');
+
+        function renderGrid(filter) {
+            gridEl.innerHTML = '';
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            const data = filter === 'all' ? rawData : rawData.filter(x => x.type === filter);
+            data.forEach(item => {
+                const div = document.createElement('div');
+                div.className = `word-item ${item.type}`;
+                div.innerHTML = `<span class="k-text">${item.k}</span><span class="m-text">${item.zh}</span>`;
+                div.onclick = () => showDetail(item);
+                gridEl.appendChild(div);
+            });
+        }
+
+        function showDetail(item) {
+            document.getElementById('view-vocab').style.display = 'none';
+            detailView.style.display = 'flex';
+            window.scrollTo(0,0);
+            document.getElementById('d-kanji').textContent = item.k;
+            document.getElementById('d-meaning').textContent = `${item.zh} / ${item.en}`;
+            const forms = conjugate(item);
+            cardsContainer.innerHTML = '';
+            const cats = ['pres', 'neg', 'past', 'pastNeg', 'te'];
+            
+            cats.forEach(key => {
+                const d = forms[key];
+                const card = document.createElement('div');
+                card.className = 'flip-card';
+                card.onclick = function(e) { if(e.target.closest('.audio-btn')) return; this.classList.toggle('flipped'); };
+                const svgIcon = `<svg class="audio-icon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>`;
+                
+                let backContent = '';
+                if (key === 'te') {
+                    backContent = `
+                    <div class="section plain-sec" style="flex:1; background:white;">
+                        <span class="sec-label plain-label" style="background:#6c5ce7;">連接/請求</span>
+                        <div class="v-word" style="font-size:2.2rem; margin-top:20px;">${d.plain.w}</div>
+                        <div class="v-reading">${d.plain.r}</div>
+                        <div class="s-box" style="margin-top:15px; background:#f1f2f6;">
+                            <div class="s-ja">${d.plain.s}</div>
+                            <span class="s-kana">${d.plain.sr}</span>
+                            <div class="meaning-group">
+                                <span class="s-zh">${d.plain.zh}</span>
+                                <span class="s-en">${d.plain.en}</span>
+                            </div>
+                        </div>
+                        <button class="audio-btn" onclick="speak('${d.plain.s}')">${svgIcon}</button>
+                    </div>`;
+                } else {
+                    backContent = `
+                    <div class="section plain-sec">
+                        <span class="sec-label plain-label">普通體 (Casual)</span>
+                        <div class="v-word">${d.plain.w}</div>
+                        <div class="v-reading">${d.plain.r}</div>
+                        <div class="s-box">
+                            <div class="s-ja">${d.plain.s}</div>
+                            <span class="s-kana">${d.plain.sr}</span>
+                            <div class="meaning-group">
+                                <span class="s-zh">${d.plain.zh}</span>
+                                <span class="s-en">${d.plain.en}</span>
+                            </div>
+                        </div>
+                        <button class="audio-btn" onclick="speak('${d.plain.s}')">${svgIcon}</button>
+                    </div>
+                    <div class="section polite-sec">
+                        <span class="sec-label polite-label">丁寧體 (Polite)</span>
+                        <div class="v-word">${d.polite.w}</div>
+                        <div class="v-reading">${d.polite.r}</div>
+                        <div class="s-box">
+                            <div class="s-ja">${d.polite.s}</div>
+                            <span class="s-kana">${d.polite.sr}</span>
+                            <div class="meaning-group">
+                                <span class="s-zh">${d.polite.zh}</span>
+                                <span class="s-en">${d.polite.en}</span>
+                            </div>
+                        </div>
+                        <button class="audio-btn" onclick="speak('${d.polite.s}')">${svgIcon}</button>
+                    </div>`;
+                }
+
+                card.innerHTML = `
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="front-label">請變為：</div>
+                        <div class="front-title">${d.t}</div>
+                        <div class="front-word-box">
+                            <div class="front-target-word">${item.k}</div>
+                            <div class="front-target-reading">${item.h}</div>
+                        </div>
+                        <div class="tap-hint">👆 點擊翻牌</div>
+                    </div>
+                    <div class="flip-card-back">${backContent}</div>
+                </div>`;
+                cardsContainer.appendChild(card);
+            });
+        }
+        function goBack() { 
+            detailView.style.display = 'none'; 
+            document.getElementById('view-vocab').style.display = 'flex';
+            window.speechSynthesis.cancel();
+        }
+        renderGrid('all');
+    </script>
+</body>
+</html>
